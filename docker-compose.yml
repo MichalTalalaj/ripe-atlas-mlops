@@ -1,0 +1,36 @@
+version: '3.7'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: ripe_dw
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mlops}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mlops_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-ripe_warehouse}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mlops -d ripe_warehouse"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  etl_worker:
+    build: .
+    container_name: ripe_etl
+    depends_on:
+      - postgres
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-mlops}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-mlops_secret}
+      PGDATABASE: ${POSTGRES_DB:-ripe_warehouse}
+    volumes:
+      - .:/app
+
+volumes:
+  pg_data:
