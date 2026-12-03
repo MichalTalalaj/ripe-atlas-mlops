@@ -6,3 +6,4 @@ __pycache__/
 data/raw/*.json
 data/raw/*.csv
 .DS_Store
+venv/
