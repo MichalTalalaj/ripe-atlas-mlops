@@ -19,18 +19,35 @@ services:
       timeout: 5s
       retries: 5
 
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v2.11.3
+    container_name: ripe_mlflow
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_data:/mlflow
+    command: >
+      mlflow server
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --default-artifact-root /mlflow/artifacts
+      --host 0.0.0.0
+      --port 5000
+
   etl_worker:
     build: .
     container_name: ripe_etl
     depends_on:
       - postgres
+      - mlflow
     environment:
       PGHOST: postgres
       PGUSER: ${POSTGRES_USER:-mlops}
       PGPASSWORD: ${POSTGRES_PASSWORD:-mlops_secret}
       PGDATABASE: ${POSTGRES_DB:-ripe_warehouse}
+      MLFLOW_TRACKING_URI: http://mlflow:5000
     volumes:
       - .:/app
 
 volumes:
   pg_data:
+  mlflow_data:
