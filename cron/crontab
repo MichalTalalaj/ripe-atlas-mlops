@@ -5,4 +5,4 @@ PGUSER=mlops
 PGPASSWORD=mlops_secret
 PGDATABASE=ripe_warehouse
 
-5 * * * * flock -n /tmp/ripe_pipeline.lock /bin/bash -c '/app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh && /app/scripts/04_export_dataset.sh >> /var/log/cron_pipeline.log 2>&1'
+5 * * * * flock -n /tmp/ripe_pipeline.lock /bin/bash -c '{ /app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh && /app/scripts/04_export_dataset.sh; } >> /var/log/cron_pipeline.log 2>&1'

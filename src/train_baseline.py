@@ -14,7 +14,7 @@ def main():
     df = pd.read_parquet(dataset_path)
 
     # Sortowanie chronologiczne (zapobiega data leakage przy walidacji czasowej)
-    df = df.sort_values("measured_at").reset_index(drop=True)
+    df = df.sort_values("measured_at").tail(50000).reset_index(drop=True)
 
     features = [
         "prb_id",
@@ -39,7 +39,7 @@ def main():
     X_test, y_test = test_df[features], test_df[target]
 
     params = {
-        "iterations": 200,
+        "iterations": 100,
         "learning_rate": 0.1,
         "depth": 6,
         "auto_class_weights": "Balanced",
