@@ -8,3 +8,4 @@ data/raw/*.csv
 .DS_Store
 venv/
 catboost_info/
+*.save*
