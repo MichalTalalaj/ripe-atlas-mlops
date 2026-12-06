@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Find the newest CSV file in /app/data/raw/
 LATEST_CSV=$(ls -t /app/data/raw/ripe_*.csv 2>/dev/null | head -n 1)
 
+# Exit if no CSV file was found or if it was empty
 if [ -z "$LATEST_CSV" ] || [ ! -s "$LATEST_CSV" ]; then
     echo "Brak nowego pliku CSV do załadowania."
     exit 0
 fi
 
+# Load the newest CSV file into a temporary table
+# then append new rows to raw.ping_measurements (with time converted to UTC and skipping duplicates)
 psql -v ON_ERROR_STOP=1 <<EOSQL
 CREATE TEMP TABLE tmp_ripe (
     msm_id INT,
@@ -38,4 +42,5 @@ FROM tmp_ripe
 ON CONFLICT (msm_id, prb_id, measured_at) DO NOTHING;
 EOSQL
 
+# Print confirmation message
 echo "[$(date -u)] Załadowano dane z $LATEST_CSV do raw.ping_measurements"

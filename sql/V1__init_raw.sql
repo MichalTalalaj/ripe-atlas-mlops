@@ -1,5 +1,6 @@
 CREATE SCHEMA IF NOT EXISTS raw;
 
+-- Create main table for RIPE atlas ping results
 CREATE TABLE IF NOT EXISTS raw.ping_measurements (
     id SERIAL PRIMARY KEY,
     msm_id INT NOT NULL,
@@ -15,4 +16,5 @@ CREATE TABLE IF NOT EXISTS raw.ping_measurements (
     UNIQUE (msm_id, prb_id, measured_at)
 );
 
+-- Speed up time-based queries and filtering on measured_at
 CREATE INDEX IF NOT EXISTS idx_raw_measured_at ON raw.ping_measurements(measured_at);

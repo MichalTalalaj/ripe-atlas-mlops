@@ -1,6 +1,8 @@
 version: '3.7'
 
 services:
+
+  # PostgreSQL data warehouse initialised with scripts from ./sql, exposed on host port 5433
   postgres:
     image: postgres:15-alpine
     container_name: ripe_dw
@@ -19,6 +21,7 @@ services:
       timeout: 5s
       retries: 5
 
+  # MLflow server on port 5000 for storing run metadata in SQLite and files in /mlflow/artifacts
   mlflow:
     image: ghcr.io/mlflow/mlflow:v2.11.3
     container_name: ripe_mlflow
@@ -33,6 +36,7 @@ services:
       --host 0.0.0.0
       --port 5000
 
+  # Custom python worker running /app and connecting to Postgres and MLflow
   etl_worker:
     build: .
     container_name: ripe_etl
@@ -48,6 +52,7 @@ services:
     volumes:
       - .:/app
 
+# persistent storage so that database and experiments survive container restarts
 volumes:
   pg_data:
   mlflow_data:

@@ -1,5 +1,8 @@
+
+-- Create the 'staging' schema for cleaned and feature-engineered data
 CREATE SCHEMA IF NOT EXISTS staging;
 
+-- Create the cleaned measurements table with derived network metrics
 CREATE TABLE IF NOT EXISTS staging.ping_cleaned (
     measurement_key VARCHAR(128) PRIMARY KEY,
     prb_id INT NOT NULL,
@@ -12,6 +15,7 @@ CREATE TABLE IF NOT EXISTS staging.ping_cleaned (
     jitter_ms DOUBLE PRECISION
 );
 
+-- Stored procedure that transforms new raw records and appends them to staging.ping_cleaned
 CREATE OR REPLACE PROCEDURE staging.refresh_staging()
 LANGUAGE plpgsql
 AS $$
