@@ -1,0 +1,28 @@
+stages:
+  train:
+    cmd: python3 src/train.py
+    deps:
+      - data/processed/block_features.parquet
+      - src/data.py
+      - src/models.py
+      - src/evaluate.py
+      - src/train.py
+    params:
+      - data
+      - features
+      - model
+      - threshold
+    outs:
+      - models/model.pkl
+    metrics:
+      - reports/metrics.json:
+          cache: false
+    plots:
+      - reports/pr_curve.csv:
+          x: recall
+          y: precision
+          cache: false
+      - reports/feature_importance.csv:
+          x: importance
+          y: feature
+          cache: false
