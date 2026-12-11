@@ -6,12 +6,15 @@ PGUSER=mlops
 PGPASSWORD=mlops_secret
 PGDATABASE=ripe_warehouse
 
-# Every 15 minutes (:05, :20, :35, :50): apply pending schema migrations, fetch the last complete 15-min block, load it, refresh staging/analytics
-5,20,35,50 * * * * root flock -n /tmp/ripe_pipeline.lock /bin/bash -c '{ /app/scripts/00_migrate.sh && /app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh; } >> /var/log/cron_pipeline.log 2>&1'
+# All jobs log to /app/logs/pipeline.log (= logs/pipeline.log in the repo, survives container rebuilds)
+# and share one lock, so they never run at the same time.
 
-# Daily at 00:40 UTC: export ML features to Parquet (waits for a running ETL via flock)
-40 0 * * * root flock /tmp/ripe_pipeline.lock /app/scripts/04_export_dataset.sh >> /var/log/cron_pipeline.log 2>&1
+# Every 15 minutes (:05, :20, :35, :50): migrations, fetch the last complete block, load, transform, predict the next block
+5,20,35,50 * * * * root flock -n /tmp/ripe_pipeline.lock /app/scripts/etl_cycle.sh >> /app/logs/pipeline.log 2>&1
 
-# Hourly at :12: re-fetch 15-min blocks missing in the last 24 h (e.g. after the VM was paused); skipped if the ETL is running
-12 * * * * root flock -n /tmp/ripe_pipeline.lock /app/scripts/05_backfill.sh 24 >> /var/log/cron_pipeline.log 2>&1
+# Hourly at :12: re-fetch 15-min blocks missing in the last 24 h (e.g. after the VM was paused)
+12 * * * * root flock -n /tmp/ripe_pipeline.lock /app/scripts/05_backfill.sh 24 >> /app/logs/pipeline.log 2>&1
+
+# Daily at 00:40 UTC: export ML features to Parquet (waits for a running job)
+40 0 * * * root flock /tmp/ripe_pipeline.lock /app/scripts/04_export_dataset.sh >> /app/logs/pipeline.log 2>&1
 

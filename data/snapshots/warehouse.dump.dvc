@@ -1,0 +1,5 @@
+outs:
+- md5: 4efad4097ec966ef848ee1f81fe6d18b
+  size: 49229811
+  hash: md5
+  path: warehouse.dump

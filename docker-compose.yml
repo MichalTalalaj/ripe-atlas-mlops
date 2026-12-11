@@ -14,7 +14,7 @@ services:
       - "5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
-      - ./sql:/docker-entrypoint-initdb.d
+      # schema is created by scripts/00_migrate.sh (sql/V*.sql, tracked in public.schema_migrations)
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mlops -d ripe_warehouse"]
       interval: 5s
@@ -51,6 +51,22 @@ services:
       MLFLOW_TRACKING_URI: http://mlflow:5000
     volumes:
       - .:/app
+
+  # Streamlit dashboard on port 8501, reads the warehouse directly
+  dashboard:
+    build: ./dashboard
+    container_name: ripe_dashboard
+    depends_on:
+      - postgres
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-mlops}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-mlops_secret}
+      PGDATABASE: ${POSTGRES_DB:-ripe_warehouse}
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./dashboard:/dashboard   # edit app.py and refresh the browser
 
 # persistent storage so that database and experiments survive container restarts
 volumes:

@@ -5,8 +5,8 @@ stages:
     deps:
     - path: data/processed/block_features.parquet
       hash: md5
-      md5: e65db78fa71d965c0a6e45b05255ac86
-      size: 24055213
+      md5: 5f45becde527a97f60e8f0567a53d592
+      size: 24119160
     - path: src/data.py
       hash: md5
       md5: 43c1d3723659e6d34b25c656ad929386
@@ -73,17 +73,17 @@ stages:
     outs:
     - path: models/model.pkl
       hash: md5
-      md5: 4e5fafc4185c56e48abc588ff10d0a59
-      size: 341636
+      md5: e08e17b55e7cd530d94fafe5f1a97382
+      size: 343876
     - path: reports/feature_importance.csv
       hash: md5
-      md5: ecfa23ebda34ffe5adf1e234bd9773b3
-      size: 809
+      md5: 0366d41b6be9940ce2ec7cb0a9d78108
+      size: 815
     - path: reports/metrics.json
       hash: md5
-      md5: 127165501030b342c1c99a5c7deae986
-      size: 408
+      md5: c37967350c7668dd0518316dfa6aa401
+      size: 439
     - path: reports/pr_curve.csv
       hash: md5
-      md5: b3c8e8ba5b7909c748d557e6bfe484b6
-      size: 7963
+      md5: 41f449cd1e83282baa5c2a17aacb6959
+      size: 7924
