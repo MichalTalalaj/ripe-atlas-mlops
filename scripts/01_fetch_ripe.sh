@@ -1,23 +1,35 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Create the output folder if it does not exits
 DATA_DIR="/app/data/raw"
+PROBES_FILE="/app/config/probes.txt"
+BLOCK=900   # 15-minute blocks
 mkdir -p "$DATA_DIR"
 
-# Set file names and calculate the timestamp for 15 minutes ago
-TIMESTAMP=$(date -u +"%Y%m%d_%H%M%S")
-START_EPOCH=$(date -u -d '15 minutes ago' +%s)
-RAW_JSON="$DATA_DIR/ripe_${TIMESTAMP}.json"
-CLEAN_CSV="$DATA_DIR/ripe_${TIMESTAMP}.csv"
+# Last complete 15-minute block [START, STOP), aligned to :00/:15/:30/:45 UTC
+NOW=$(date -u +%s)
+STOP=$(( NOW / BLOCK * BLOCK ))
+START=$(( STOP - BLOCK ))
+TAG=$(date -u -d "@$START" +"%Y%m%d_%H%M")
+RAW_JSON="$DATA_DIR/ripe_${TAG}.json"
+CLEAN_CSV="$DATA_DIR/ripe_${TAG}.csv"
 
-# Download up to 500 ping results from the last hour (RIPE measurement 1001)
-curl -sS "https://atlas.ripe.net/api/v2/measurements/1001/results/?start=${START_EPOCH}&limit=500&format=json" -o "$RAW_JSON"
+# Fixed probe panel -> comma-separated list (ignores comments/blank lines)
+PROBE_IDS=$( (grep -Eo '^[0-9]+' "$PROBES_FILE" || true) | paste -sd, -)
+[ -n "$PROBE_IDS" ] || { echo "[$(date -u)] ERROR: probe panel $PROBES_FILE is empty or missing" >&2; exit 1; }
 
-# Convert JSON to CSV, remove quotes and filter rows with missing or zero latency
+# RIPE results endpoint supports only start/stop/probe_ids (limit is ignored)
+curl -sS --fail --retry 3 --max-time 120 \
+  "https://atlas.ripe.net/api/v2/measurements/1001/results/?start=${START}&stop=$((STOP - 1))&probe_ids=${PROBE_IDS}" \
+  -o "$RAW_JSON"
+
+# JSON -> CSV. Keep rows with 100% packet loss (RTT = -1): they are the outages we want to predict.
+# Drop only malformed rows (missing probe id or timestamp).
 jq -r '.[] | [.msm_id, .prb_id, .timestamp, .dst_addr, .sent, .rcvd, .min, .avg, .max] | @csv' "$RAW_JSON" \
   | tr -d '"' \
-  | awk -F',' '$7 != "" && $8 != "" && $9 != "" && $7 > 0 {print $0}' > "$CLEAN_CSV"
+  | awk -F',' '$2 != "" && $3 != ""' > "$CLEAN_CSV"
 
-# Print how many rows were saved
-echo "[$(date -u)] Pobrano i przefiltrowano $(wc -l < "$CLEAN_CSV") rekordów do $CLEAN_CSV"
+# Keep the raw response, compressed
+gzip -f "$RAW_JSON"
+
+echo "[$(date -u)] Block $(date -u -d "@$START" +%H:%M)-$(date -u -d "@$STOP" +%H:%M) UTC: $(wc -l < "$CLEAN_CSV") rows from $(cut -d, -f2 "$CLEAN_CSV" | sort -u | wc -l) probes -> $CLEAN_CSV"
