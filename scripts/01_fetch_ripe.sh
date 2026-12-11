@@ -7,7 +7,7 @@ BLOCK=900   # 15-minute blocks
 mkdir -p "$DATA_DIR"
 
 # Last complete 15-minute block [START, STOP), aligned to :00/:15/:30/:45 UTC
-NOW=$(date -u +%s)
+NOW=${FETCH_AT:-$(date -u +%s)}   # FETCH_AT=<epoch> fetches the block ending before that moment (used by 05_backfill.sh)
 STOP=$(( NOW / BLOCK * BLOCK ))
 START=$(( STOP - BLOCK ))
 TAG=$(date -u -d "@$START" +"%Y%m%d_%H%M")
