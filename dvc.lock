@@ -1,0 +1,89 @@
+schema: '2.0'
+stages:
+  train:
+    cmd: python3 src/train.py
+    deps:
+    - path: data/processed/block_features.parquet
+      hash: md5
+      md5: e65db78fa71d965c0a6e45b05255ac86
+      size: 24055213
+    - path: src/data.py
+      hash: md5
+      md5: 43c1d3723659e6d34b25c656ad929386
+      size: 1419
+    - path: src/evaluate.py
+      hash: md5
+      md5: 5d1b543fefda8e5f3c780db09c13b21b
+      size: 2036
+    - path: src/models.py
+      hash: md5
+      md5: 9b250a2982cb3065f8091a92a7bd30d7
+      size: 1005
+    - path: src/train.py
+      hash: md5
+      md5: db477e118d913b5d8cf0398e9edf5115
+      size: 3560
+    params:
+      params.yaml:
+        data:
+          path: data/processed/block_features.parquet
+          min_past_blocks: 8
+          valid_fraction: 0.15
+          test_fraction: 0.2
+        features:
+        - hour_of_day
+        - day_of_week
+        - n_pings
+        - loss_pct
+        - full_loss_pings
+        - rtt_min
+        - rtt_avg
+        - rtt_avg_max
+        - rtt_median
+        - jitter_max
+        - jitter_mean
+        - is_degraded
+        - n_past_blocks
+        - base_rtt_min_24h
+        - base_rtt_median_24h
+        - base_jitter_mean_24h
+        - base_jitter_std_24h
+        - rtt_ratio_to_baseline
+        - rtt_min_excess
+        - jitter_ratio_to_baseline
+        - n_blocks_prev_1h
+        - degraded_blocks_prev_1h
+        - loss_blocks_prev_1h
+        - rtt_median_prev_1h
+        model:
+          name: catboost
+          catboost:
+            iterations: 300
+            learning_rate: 0.05
+            depth: 6
+            auto_class_weights: Balanced
+            random_seed: 42
+          logreg:
+            C: 1.0
+            class_weight: balanced
+            max_iter: 2000
+        threshold:
+          strategy: max_f1
+          fixed: 0.5
+    outs:
+    - path: models/model.pkl
+      hash: md5
+      md5: 4e5fafc4185c56e48abc588ff10d0a59
+      size: 341636
+    - path: reports/feature_importance.csv
+      hash: md5
+      md5: ecfa23ebda34ffe5adf1e234bd9773b3
+      size: 809
+    - path: reports/metrics.json
+      hash: md5
+      md5: 127165501030b342c1c99a5c7deae986
+      size: 408
+    - path: reports/pr_curve.csv
+      hash: md5
+      md5: b3c8e8ba5b7909c748d557e6bfe484b6
+      size: 7963
