@@ -11,3 +11,5 @@ catboost_info/
 *.save*
 data/raw/*.json.gz
 mlruns/
+logs/*
+!logs/.gitkeep

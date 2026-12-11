@@ -1,0 +1,9 @@
+# Keep the build context small: code is mounted at runtime (.:/app), data never belongs in the image
+.git
+data/
+logs/
+models/
+mlruns/
+.dvc/cache
+.dvc/tmp
+**/__pycache__
