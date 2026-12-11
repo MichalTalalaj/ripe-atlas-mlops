@@ -1,23 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p /app/data/processed
+# Export the ML feature view (analytics.ml_block_features) to Parquet.
+# Run daily by cron; a snapshot of this file is versioned with DVC (see README: "Dataset snapshots").
+OUT_DIR="${OUT_DIR:-/app/data/processed}"
+OUT="$OUT_DIR/block_features.parquet"
+mkdir -p "$OUT_DIR"
+TMP_CSV=$(mktemp "$OUT_DIR/.block_features.XXXXXX.csv")
+trap 'rm -f "$TMP_CSV"' EXIT
 
-# Connect to Postgres, fetch the latest 100,000 feature rows from the analytics view, and save as a Parquet dataset
-python3 - << 'PYEOF'
-import os
+# Server-side query, streamed to CSV by psql (no pandas<->DB driver involved)
+psql -v ON_ERROR_STOP=1 -q -c "\copy (SELECT * FROM analytics.ml_block_features ORDER BY block_start, prb_id) TO '$TMP_CSV' WITH (FORMAT csv, HEADER)"
+
+# CSV -> Parquet, written atomically so readers never see a half-written file
+python3 - "$TMP_CSV" "$OUT" <<'PYEOF'
+import os, sys
 import pandas as pd
-import psycopg2
 
-conn = psycopg2.connect(
-    host=os.environ.get("PGHOST", "postgres"),
-    user=os.environ.get("PGUSER", "mlops"),
-    password=os.environ.get("PGPASSWORD", "mlops_secret"),
-    dbname=os.environ.get("PGDATABASE", "ripe_warehouse")
-)
-
-df = pd.read_sql("SELECT * FROM analytics.ml_network_degradation ORDER BY measured_at DESC LIMIT 100000;", conn)
-df.to_parquet("/app/data/processed/ml_dataset.parquet", index=False)
-print(f"Wyeksportowano {len(df)} wierszy do /app/data/processed/ml_dataset.parquet")
-conn.close()
+src, out = sys.argv[1], sys.argv[2]
+df = pd.read_csv(src, parse_dates=["block_start"])
+df.to_parquet(out + ".tmp", index=False)
+os.replace(out + ".tmp", out)
+print(f"{len(df)} rows, {df['prb_id'].nunique()} probes, "
+      f"{df['next_block_degraded'].notna().sum()} labelled, "
+      f"blocks {df['block_start'].min()} .. {df['block_start'].max()}")
 PYEOF
+
+echo "[$(date -u)] Wyeksportowano analytics.ml_block_features -> $OUT"

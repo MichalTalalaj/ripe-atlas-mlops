@@ -6,6 +6,9 @@ PGUSER=mlops
 PGPASSWORD=mlops_secret
 PGDATABASE=ripe_warehouse
 
-# Run the ETL pipeline every 15 minutes (:05, :20, :35, :50); each run fetches the last complete 15-min block (flock prevents overlapping runs)
-5,20,35,50 * * * * root flock -n /tmp/ripe_pipeline.lock /bin/bash -c '{ /app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh && /app/scripts/04_export_dataset.sh; } >> /var/log/cron_pipeline.log 2>&1'
+# Every 15 minutes (:05, :20, :35, :50): apply pending schema migrations, fetch the last complete 15-min block, load it, refresh staging/analytics
+5,20,35,50 * * * * root flock -n /tmp/ripe_pipeline.lock /bin/bash -c '{ /app/scripts/00_migrate.sh && /app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh; } >> /var/log/cron_pipeline.log 2>&1'
+
+# Daily at 00:40 UTC: export ML features to Parquet (waits for a running ETL via flock)
+40 0 * * * root flock /tmp/ripe_pipeline.lock /app/scripts/04_export_dataset.sh >> /var/log/cron_pipeline.log 2>&1
 
