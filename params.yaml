@@ -1,0 +1,54 @@
+# All knobs for training live here. Change a value and run `dvc exp run` (or `dvc exp run -S model.catboost.depth=8`).
+
+data:
+  path: data/processed/block_features.parquet
+  min_past_blocks: 8        # skip blocks with less than ~2 h of probe history (baselines not reliable yet)
+  valid_fraction: 0.15      # end of the training period; used only to choose the decision threshold
+  test_fraction: 0.2        # most recent blocks; never used for training or threshold choice
+
+# Columns of analytics.ml_block_features used as model inputs (all computed from the current block and the past only)
+features:
+  - hour_of_day
+  - day_of_week
+  - n_pings
+  - loss_pct
+  - full_loss_pings
+  - rtt_min
+  - rtt_avg
+  - rtt_avg_max
+  - rtt_median
+  - jitter_max
+  - jitter_mean
+  - is_degraded
+  - n_past_blocks
+  - base_rtt_min_24h
+  - base_rtt_median_24h
+  - base_jitter_mean_24h
+  - base_jitter_std_24h
+  - rtt_ratio_to_baseline
+  - rtt_min_excess
+  - jitter_ratio_to_baseline
+  - n_blocks_prev_1h
+  - degraded_blocks_prev_1h
+  - loss_blocks_prev_1h
+  - rtt_median_prev_1h
+
+model:
+  name: catboost            # catboost | logreg  (new models: add a builder in src/models.py)
+  catboost:
+    iterations: 300
+    learning_rate: 0.05
+    depth: 6
+    auto_class_weights: Balanced
+    random_seed: 42
+  logreg:
+    C: 1.0
+    class_weight: balanced
+    max_iter: 2000
+
+threshold:
+  strategy: max_f1          # max_f1: best F1 on the validation period | fixed: use `fixed`
+  fixed: 0.5
+
+mlflow:
+  experiment: ripe_next_block_degradation
