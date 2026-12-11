@@ -6,6 +6,6 @@ PGUSER=mlops
 PGPASSWORD=mlops_secret
 PGDATABASE=ripe_warehouse
 
-# Run the full ETL and training pipeline every hour at minute :05 (flock prevents overlapping runs)
-5 * * * * root flock -n /tmp/ripe_pipeline.lock /bin/bash -c '{ /app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh && /app/scripts/04_export_dataset.sh; } >> /var/log/cron_pipeline.log 2>&1'
+# Run the ETL pipeline every 15 minutes (:05, :20, :35, :50); each run fetches the last complete 15-min block (flock prevents overlapping runs)
+5,20,35,50 * * * * root flock -n /tmp/ripe_pipeline.lock /bin/bash -c '{ /app/scripts/01_fetch_ripe.sh && /app/scripts/02_load_to_pg.sh && /app/scripts/03_run_transforms.sh && /app/scripts/04_export_dataset.sh; } >> /var/log/cron_pipeline.log 2>&1'
 
