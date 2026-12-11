@@ -88,3 +88,37 @@ On a headless VM: open the URL in your host browser; after login it redirects to
 Credentials are cached in `~/.cache/pydrive2fs/`; in testing mode Google expires them after 7 days — delete that folder and log in again.
 
 After updating the dataset: `dvc add data/processed/ml_dataset.parquet && git add data/processed/ml_dataset.parquet.dvc && git commit -m "data: ..." && dvc push`
+
+---
+
+## For the ML Engineer: training and experiments
+
+The model predicts whether a probe's **next 15-minute block** will be degraded (`next_block_degraded`),
+using only the current block and the past (see `sql/V4__block_features_next_block_label.sql`).
+Every model must beat the **persistence baseline** ("next block = current block", `persistence_f1` in `reports/metrics.json`).
+
+You do not need the data warehouse. Get the versioned dataset and run training in a one-off container (no cron, no DB):
+
+    dvc pull                                    # on the host (see "Getting the Data")
+    docker-compose build etl_worker
+    docker-compose up -d mlflow                 # UI: http://localhost:5000
+    alias ripe-dvc='docker-compose run --rm --no-deps -u "$(id -u):$(id -g)" -e HOME=/tmp -e USER="$(id -un)" etl_worker dvc'
+    ripe-dvc repro                              # reproduces the committed model; "Stage 'train' didn't change" is fine
+
+(On the machine where the full stack runs, use `docker exec -u "$(id -u):$(id -g)" -e HOME=/tmp -e USER="$(id -un)" -w /app ripe_etl dvc ...` instead.)
+
+Experiments: every setting is in `params.yaml`.
+
+    ripe-dvc exp run -S model.catboost.depth=8 -S threshold.strategy=fixed -S threshold.fixed=0.5
+    ripe-dvc exp run -S model.name=logreg
+    ripe-dvc exp show --only-changed           # compare; every run is also logged to MLflow
+    ripe-dvc exp apply <exp-name>              # keep the best one, then commit dvc.lock, params.yaml, reports/ and `dvc push`
+
+Adding a model (e.g. LightGBM): add the package to `requirements.txt`, write a builder in `src/models.py`,
+register it in `BUILDERS`, add its parameters under `model:` in `params.yaml`, then `ripe-dvc exp run -S model.name=lightgbm`.
+
+Open questions for the ML work:
+1. Threshold: chosen on a small validation period, it is very conservative. Compare strategies (fixed, max F1, target recall).
+2. Features: probe id as a categorical feature (CatBoost `cat_features`), longer lags (3 h, 6 h), RTT trend in the last hour.
+3. Models: LightGBM / XGBoost vs CatBoost vs logistic regression, all with the same `src/evaluate.py`.
+4. Retrain on newer dataset snapshots and report how metrics change as the history grows.
