@@ -69,3 +69,22 @@ Trained on a chronological **80/20 split** (`50,000` most recent records, `100` 
 
 1. **Model Optimization & Feature Engineering (`src/`):** Perform decision threshold tuning to improve `Precision` and `F1-Score` while preserving high `Recall`; add temporal/delta features and benchmark LightGBM / XGBoost in MLflow.
 2. **Model Serving & Monitoring:** Load the best registered model from MLflow and expose a prediction API (FastAPI) or live monitoring dashboard (Streamlit).
+
+---
+
+## Getting the Data (DVC + Google Drive)
+
+Datasets are versioned with DVC; the shared remote is a Google Drive folder (`gdrive`). Ask Michał for the OAuth client ID/secret (never commit them).
+
+    pip install "dvc[gdrive]"          # or use the system dvc if `dvc version` lists gdrive
+    git clone https://github.com/MichalTalalaj/ripe-atlas-mlops.git
+    cd ripe-atlas-mlops
+    dvc remote modify --local gdrive gdrive_client_id '<CLIENT_ID>'
+    dvc remote modify --local gdrive gdrive_client_secret '<CLIENT_SECRET>'
+    dvc pull
+
+The first `dvc pull` prints a Google login URL. Log in with the Google account that has access to the shared folder.
+On a headless VM: open the URL in your host browser; after login it redirects to `http://localhost:8090/?...` and shows a connection error — copy that full address and run `curl -s "<address>"` in a second terminal on the VM.
+Credentials are cached in `~/.cache/pydrive2fs/`; in testing mode Google expires them after 7 days — delete that folder and log in again.
+
+After updating the dataset: `dvc add data/processed/ml_dataset.parquet && git add data/processed/ml_dataset.parquet.dvc && git commit -m "data: ..." && dvc push`
