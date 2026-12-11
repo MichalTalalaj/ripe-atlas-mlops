@@ -12,3 +12,6 @@ PGDATABASE=ripe_warehouse
 # Daily at 00:40 UTC: export ML features to Parquet (waits for a running ETL via flock)
 40 0 * * * root flock /tmp/ripe_pipeline.lock /app/scripts/04_export_dataset.sh >> /var/log/cron_pipeline.log 2>&1
 
+# Hourly at :12: re-fetch 15-min blocks missing in the last 24 h (e.g. after the VM was paused); skipped if the ETL is running
+12 * * * * root flock -n /tmp/ripe_pipeline.lock /app/scripts/05_backfill.sh 24 >> /var/log/cron_pipeline.log 2>&1
+
