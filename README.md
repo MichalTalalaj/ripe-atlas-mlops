@@ -14,9 +14,9 @@ versions datasets, models and warehouse snapshots with **DVC** (Google Drive rem
 
 | Role | Member | Responsibility |
 | :--- | :--- | :--- |
-| Data Engineer | Michał Tałałaj | ingestion, warehouse & migrations, automation, DVC, containers |
-| ML Engineer | _(name)_ | features, models, threshold choice, experiments (`src/`, `params.yaml`) |
-| Data Scientist | _(name)_ | dashboard (`dashboard/`), analysis of results, final report |
+| Data Engineer | Michał Tałałaj | ingestion, warehouse & migrations, DVC |
+| ML Engineer | Kamil Gawor | automation, containers, features, models |
+| Data Scientist | Wiktor Chmiel | dashboard (`dashboard/`), analysis of results, threshold choice, experiments |
 
 ---
 
